@@ -1525,6 +1525,53 @@
       animation: none;
       transform: none;
     }
+
+    /* ==========================================================================
+       9. LIGHTBOX INDLÆSNINGSLINJE (v2.5.4 — ANDROMEDA)
+       ========================================================================== */
+    .lb-loader {
+      width: min(88vw, 380px);
+      padding: 20px 18px;
+      border-radius: var(--r-md);
+      background: rgba(12, 10, 30, 0.9);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+    }
+    .lb-loader-title { font-weight: 700; font-size: 14px; color: #f8fafc; }
+    .lb-loader-sub { font-size: 12px; color: #67e8f9; font-variant-numeric: tabular-nums; }
+    .lb-loader-track {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      border-radius: var(--r-full);
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .lb-loader-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0%;
+      border-radius: var(--r-full);
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      transition: width 140ms linear;
+    }
+    .lb-loader-fill.indeterminate {
+      width: 42% !important;
+      animation: upIndeterminate 1.25s ease-in-out infinite;
+    }
+    .lb-loader-tip {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -1703,7 +1750,8 @@
   <div id="lightbox" class="lightbox">
     <div class="lb-header">
       <span id="lbTitle" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        <a id="lbDriveBtn" class="btn btn-sm btn-sky" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;justify-content:center;text-decoration:none">Åbn i Drev</a>
         <button id="lbDownloadBtn" class="btn btn-sm btn-sec">Download</button>
         <button id="lbCloseBtn" class="btn btn-sm btn-ghost">Luk</button>
       </div>
@@ -3582,6 +3630,53 @@
         });
       }
 
+      function driveDownloadXhr(fileId, onProgress, onXhr, retried = false) {
+        return new Promise((resolve, reject) => {
+          if (!state.accessToken) return reject(new Error('Ikke logget ind.'));
+          const xhr = new XMLHttpRequest();
+          if (typeof onXhr === 'function') onXhr(xhr);
+          xhr.open('GET', 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', true);
+          xhr.responseType = 'arraybuffer';
+          xhr.setRequestHeader('Authorization', 'Bearer ' + state.accessToken);
+
+          xhr.onprogress = e => {
+            if (typeof onProgress === 'function') {
+              onProgress(e.loaded || 0, e.lengthComputable ? e.total : 0);
+            }
+          };
+
+          xhr.onload = async () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              return resolve(new Uint8Array(xhr.response));
+            }
+            if (xhr.status === 401) {
+              clearStoredToken();
+              if (!retried) {
+                const refreshed = await requestSilentRefresh();
+                if (refreshed && state.accessToken) {
+                  try {
+                    const retryRes = await driveDownloadXhr(fileId, onProgress, onXhr, true);
+                    return resolve(retryRes);
+                  } catch (err) { return reject(err); }
+                }
+              }
+              await disconnectGoogle({ silent: true, revoke: false, forgetAuth: false });
+              return reject(new Error('Sessionen udløb. Log ind igen.'));
+            }
+            reject(new Error('Fejl ' + xhr.status));
+          };
+
+          xhr.onerror = () => reject(new Error('Netværksfejl under hentning.'));
+          xhr.onabort = () => {
+            const err = new Error('Afbrudt');
+            err.name = 'AbortError';
+            reject(err);
+          };
+
+          xhr.send();
+        });
+      }
+
       async function downloadFile(f) {
         if (!f || isFolder(f)) return;
         try {
@@ -3598,15 +3693,50 @@
             else saveBlob(new Blob([f.content || ('Demo-fil: ' + f.name)], { type: 'text/plain;charset=utf-8' }), f.name);
             return;
           }
-          const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { raw: true });
+
+          if (uploadState.activeXhr) {
+            return toast('Vent til den aktuelle overførsel er færdig.', 'info');
+          }
+          uploadState.cancelled = false;
+          const fallbackTotal = Number(f.size) || 0;
+          showUploadBar({ label: 'Henter', filename: f.name, pct: 0, indeterminate: !fallbackTotal, status: 'active' });
+
+          const bytes = await driveDownloadXhr(
+            f.id,
+            (loaded, total) => {
+              const t = total || fallbackTotal;
+              if (t > 0) {
+                showUploadBar({ label: 'Henter', filename: f.name, pct: Math.round((loaded / t) * 100), indeterminate: false, status: 'active' });
+              } else {
+                showUploadBar({ label: 'Henter (' + fmtBytes(loaded, true) + ')', filename: f.name, pct: 0, indeterminate: true, status: 'active' });
+              }
+            },
+            xhr => { uploadState.activeXhr = xhr; }
+          );
+          uploadState.activeXhr = null;
+
           if (isEncFile(f) && vEntry && !vEntry.isFallback) {
-            const bytes = new Uint8Array(await r.arrayBuffer());
+            showUploadBar({ label: 'Dekrypterer', filename: f.name, pct: 0, indeterminate: true, status: 'active' });
+            await new Promise(r => setTimeout(r, 25));
             const { meta, data } = await decryptMdvencWithKey(bytes, vEntry.key);
             saveBlob(new Blob([data], { type: meta.type || 'application/octet-stream' }), meta.name || f.name.replace(/\.mdvenc$/i, ''));
-            return;
+          } else {
+            saveBlob(new Blob([bytes], { type: f.mimeType || 'application/octet-stream' }), f.name);
           }
-          saveBlob(await r.blob(), f.name);
-        } catch (e) { toast('Download fejlede: ' + e.message, 'error'); }
+
+          showUploadBar({ label: 'Hentet ✓', filename: f.name, pct: 100, indeterminate: false, status: 'success' });
+          hideUploadBar(1600);
+        } catch (e) {
+          uploadState.activeXhr = null;
+          if ((e && e.name === 'AbortError') || uploadState.cancelled) {
+            showUploadBar({ label: 'Afbrudt', filename: f.name, pct: 0, indeterminate: false, status: 'cancelled' });
+            hideUploadBar(1600);
+          } else {
+            showUploadBar({ label: 'Download fejlede', filename: f.name, pct: 0, indeterminate: false, status: 'error' });
+            hideUploadBar(2200);
+            toast('Download fejlede: ' + e.message, 'error');
+          }
+        }
       }
 
       async function renameFile(id, newName) {
@@ -4008,6 +4138,7 @@
             '<button class="dropdown-item danger" onclick="MD.closeCtxMenu();MD.confirmDeleteForever(\'' + id + '\')">Slet permanent</button>'
           : '<button class="dropdown-item" onclick="MD.closeCtxMenu();MD.openFile(\'' + id + '\')">' + (isFolder(f) ? 'Åbn' : 'Forhåndsvis') + '</button>' +
             (!isFolder(f) ? '<button class="dropdown-item" onclick="MD.closeCtxMenu();MD.downloadById(\'' + id + '\')">Download</button>' : '') +
+            (state.mode === 'live' && !isFolder(f) && !isEncFile(f) ? '<a class="dropdown-item" href="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view" target="_blank" rel="noopener" style="display:flex;align-items:center;text-decoration:none" onclick="MD.closeCtxMenu()">Åbn i Google Drev</a>' : '') +
             '<button class="dropdown-item" onclick="MD.closeCtxMenu();MD.openRenameModal(\'' + id + '\')">Omdøb</button>' +
             '<button class="dropdown-item" onclick="MD.closeCtxMenu();MD.toggleStar(\'' + id + '\')">' + (f.starred ? 'Fjern stjerne' : 'Stjernemarker') + '</button>' +
             '<button class="dropdown-item" onclick="MD.closeCtxMenu();MD.openInspector(\'' + id + '\')">Detaljer</button>' +
@@ -4091,20 +4222,54 @@
         saveJSON(KEYS.META, state.meta);
       }
 
+      let activeLightboxXhr = null;
+      let activeLightboxReqId = 0;
+
+      function renderLbLoader(stage, title, sub, pct, indeterminate, driveUrl = null) {
+        const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        stage.innerHTML =
+          '<div class="lb-loader">' +
+            '<div class="lb-loader-title" id="lbLoadTitle">' + esc(title) + '</div>' +
+            '<div class="lb-loader-track">' +
+              '<div class="lb-loader-fill' + (indeterminate ? ' indeterminate' : '') + '" id="lbLoadFill" style="width:' + (indeterminate ? 42 : safePct) + '%"></div>' +
+            '</div>' +
+            '<div class="lb-loader-sub" id="lbLoadSub">' + esc(sub) + '</div>' +
+            (driveUrl
+              ? '<div class="lb-loader-tip"><span>Store videoer starter hurtigere direkte i Google Drev.</span>' +
+                '<a class="btn btn-sm btn-sky" href="' + driveUrl + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Åbn i Google Drev</a></div>'
+              : '') +
+          '</div>';
+      }
+
       async function openLightbox(id) {
         const f = findFile(id);
         if (!f || isFolder(f)) return;
+        if (activeLightboxXhr) {
+          try { activeLightboxXhr.abort(); } catch (e) {}
+          activeLightboxXhr = null;
+        }
+        const reqId = ++activeLightboxReqId;
         revokeBlobs();
+
         const stage = $('lbStage');
+        const driveBtn = $('lbDriveBtn');
+        const canOpenInDrive = state.mode === 'live' && !isEncFile(f);
+        const driveUrl = canOpenInDrive ? 'https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view' : null;
+        if (driveBtn) {
+          driveBtn.style.display = canOpenInDrive ? 'inline-flex' : 'none';
+          driveBtn.href = driveUrl || '#';
+        }
+
         $('lbTitle').textContent = f.name;
         $('lbDownloadBtn').onclick = () => downloadFile(f);
         $('lightbox').classList.add('open');
         orbitAnim.hoverPaused = false;
-        stage.innerHTML = '<div style="color:var(--text-muted)">Indlæser…</div>';
+
         try {
           const vid = activeVaultId();
           const vEntry = vid ? unlockedVaults.get(vid) : null;
           if (state.mode === 'demo') {
+            stage.innerHTML = '<div style="color:var(--text-muted)">Indlæser…</div>';
             if (isEncFile(f) && vEntry) {
               if (!vEntry.isFallback && f.rawBytes) {
                 const { meta, data } = await decryptMdvencWithKey(f.rawBytes, vEntry.key);
@@ -4120,15 +4285,51 @@
             stage.innerHTML = '<div class="empty-state">' + fileIcon(f, 48) + '<span>Ingen forhåndsvisning for denne filtype.</span></div>';
             return;
           }
-          const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { raw: true });
-          const bytes = new Uint8Array(await r.arrayBuffer());
+
+          const fallbackTotal = Number(f.size) || 0;
+          const isVideo = (f.mimeType || '').startsWith('video/');
+          renderLbLoader(
+            stage,
+            'Henter fil…',
+            fallbackTotal > 0 ? '0% (0 B / ' + fmtBytes(fallbackTotal, true) + ')' : 'Forbinder…',
+            0,
+            !fallbackTotal,
+            isVideo && driveUrl ? driveUrl : null
+          );
+
+          const bytes = await driveDownloadXhr(
+            f.id,
+            (loaded, total) => {
+              if (reqId !== activeLightboxReqId) return;
+              const t = total || fallbackTotal;
+              const fill = $('lbLoadFill');
+              const sub = $('lbLoadSub');
+              if (t > 0) {
+                const pct = Math.min(100, Math.round((loaded / t) * 100));
+                if (fill) { fill.classList.remove('indeterminate'); fill.style.width = pct + '%'; }
+                if (sub) sub.textContent = pct + '% (' + fmtBytes(loaded, true) + ' / ' + fmtBytes(t, true) + ')';
+              } else {
+                if (sub) sub.textContent = fmtBytes(loaded, true) + ' hentet…';
+              }
+            },
+            xhr => { activeLightboxXhr = xhr; }
+          );
+          if (reqId !== activeLightboxReqId) return;
+          activeLightboxXhr = null;
+
           if (isEncFile(f) && vEntry && !vEntry.isFallback) {
+            renderLbLoader(stage, 'Dekrypterer…', 'Låser filen op lokalt (AES-256-GCM)', 0, true, null);
+            await new Promise(r => setTimeout(r, 25));
+            if (reqId !== activeLightboxReqId) return;
             const { meta, data } = await decryptMdvencWithKey(bytes, vEntry.key);
+            if (reqId !== activeLightboxReqId) return;
             renderMedia(stage, data, meta.type, meta.name);
             return;
           }
           renderMedia(stage, bytes, f.mimeType, f.name);
         } catch (e) {
+          if (reqId !== activeLightboxReqId || (e && e.name === 'AbortError')) return;
+          activeLightboxXhr = null;
           stage.innerHTML = '<div class="empty-state">Fejl: ' + esc(e.message) + '</div>';
         }
       }
@@ -4149,6 +4350,11 @@
       }
 
       function closeLightbox() {
+        activeLightboxReqId++;
+        if (activeLightboxXhr) {
+          try { activeLightboxXhr.abort(); } catch (e) {}
+          activeLightboxXhr = null;
+        }
         $('lightbox').classList.remove('open');
         $('lbStage').innerHTML = '';
         revokeBlobs();
@@ -4458,7 +4664,7 @@
               '<button class="btn btn-sm btn-danger" onclick="MD.resetDemoData()">Nulstil</button>' +
             '</div>';
         }
-        body += '<div class="version-footer">MitDrev Pro v2.5.3 — Andromeda</div>';
+        body += '<div class="version-footer">MitDrev Pro v2.5.4 — Andromeda</div>';
         openModal('Indstillinger', body, footer, tabsHtml);
       }
 

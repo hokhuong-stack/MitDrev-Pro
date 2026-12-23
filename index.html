@@ -153,6 +153,68 @@
     }
 
     /* ==========================================================================
+       2. BAGGRUND: DYBT RUM, CSS-ANDROMEDA (BLØD FADE), CANVAS & EGET FOTO
+       ========================================================================== */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 45%, #060814 0%, #020308 72%, #010104 100%);
+      filter: brightness(var(--bg-bright, 1.15));
+      pointer-events: none;
+    }
+
+    .css-stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1px 1px at 28% 74%, rgba(196,228,255,0.55), transparent),
+        radial-gradient(1.5px 1.5px at 78% 22%, rgba(254,243,199,0.6), transparent),
+        radial-gradient(1px 1px at 86% 68%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 46% 12%, rgba(216,232,255,0.45), transparent),
+        radial-gradient(1px 1px at 64% 88%, rgba(254,215,170,0.45), transparent);
+      opacity: 0.75;
+    }
+
+    .css-galaxy {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 110vmax;
+      height: 52vmax;
+      transform: translate(-50%, -50%) rotate(-30deg) scale(var(--galaxy-zoom, 0.75));
+      transform-origin: center center;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse 14% 24% at 50% 50%, rgba(255, 254, 244, 0.92) 0%, rgba(254, 240, 199, 0.62) 28%, rgba(251, 191, 36, 0.18) 56%, transparent 78%),
+        radial-gradient(ellipse 38% 36% at 50% 50%, rgba(192, 132, 252, 0.34) 0%, rgba(139, 92, 246, 0.2) 40%, rgba(99, 102, 241, 0.08) 64%, transparent 82%),
+        radial-gradient(ellipse 68% 48% at 50% 50%, rgba(124, 58, 237, 0.18) 0%, rgba(79, 70, 229, 0.1) 42%, rgba(30, 58, 138, 0.03) 68%, transparent 86%);
+      pointer-events: none;
+    }
+    .css-galaxy.portrait {
+      transform: translate(-50%, -50%) rotate(-52deg) scale(var(--galaxy-zoom, 0.75));
+    }
+
+    #spaceCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #customBgImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    /* ==========================================================================
        3. TOPBAR (KOMPAKT & SIKKER NED TIL 360px — TANDHJUL KLIPPES ALDRIG)
        ========================================================================== */
     .topbar {
@@ -1170,6 +1232,12 @@
       padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
+    .confirm-backdrop {
+      z-index: 175;
+      background: rgba(2, 2, 10, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
     .modal {
       width: 100%;
       max-width: 480px;
@@ -1431,7 +1499,12 @@
     <div class="drawer-header">
       <div class="drawer-top">
         <nav id="breadcrumbs" class="breadcrumbs" aria-label="Sti"></nav>
-        <button id="drawerCloseBtn" class="btn-icon" style="width:30px;height:30px" aria-label="Luk">×</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <button id="drawerDeleteFolderBtn" class="btn-icon" style="width:30px;height:30px;color:#fca5a5;border-color:rgba(239,68,68,0.35);display:none" aria-label="Slet mappe" title="Slet mappe">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+          <button id="drawerCloseBtn" class="btn-icon" style="width:30px;height:30px" aria-label="Luk">×</button>
+        </div>
       </div>
       <div class="drawer-toolbar">
         <div class="drawer-toolbar-left">
@@ -1500,6 +1573,24 @@
       <div id="modalTabs"></div>
       <div id="modalBody" class="modal-body"></div>
       <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- STAKKET BEKRÆFTELSESMODAL (UGEMTE ÆNDRINGER) -->
+  <div id="confirmBackdrop" class="modal-backdrop confirm-backdrop">
+    <div class="modal" style="max-width:390px" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <h2 id="confirmTitle" class="modal-title">Ugemte ændringer</h2>
+        <button id="confirmCloseBtn" class="btn-icon" style="width:30px;height:30px" aria-label="Luk">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;color:var(--text-sec)">Vil du gemme dine ændringer, før du lukker?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirmStayBtn" class="btn btn-sec">Bliv</button>
+        <button id="confirmDiscardBtn" class="btn btn-danger">Kassér</button>
+        <button id="confirmSaveBtn" class="btn btn-sky">Gem</button>
+      </div>
     </div>
   </div>
 
@@ -2364,7 +2455,7 @@
 
       function isAnyOverlayOpen() {
         if (state.drawerOpen || state.inspectorId) return true;
-        const ids = ['drawer', 'modalBackdrop', 'lightbox', 'inspector', 'searchOverlay'];
+        const ids = ['drawer', 'modalBackdrop', 'confirmBackdrop', 'lightbox', 'inspector', 'searchOverlay'];
         for (const id of ids) {
           const el = $(id);
           if (el && el.classList.contains('open')) return true;
@@ -2718,222 +2809,9 @@
           $('vaultModeTag').textContent = entry.isFallback ? 'Demo-fallback (kræver HTTPS for AES-256)' : 'AES-256-GCM';
         }
         $('trashBanner').classList.toggle('show', state.section === 'trash');
-      }
-
-      async function loadFiles() {
-        renderBreadcrumbs();
-        updateBanners();
-        try {
-          state.files = state.mode === 'demo' ? queryDemo() : await queryLive();
-        } catch (e) {
-          toast('Fejl ved hentning: ' + e.message, 'error');
-          state.files = [];
-        }
-        renderDrawer();
-      }
-
-      function queryDemo() {
-        const q = state.search.trim().toLowerCase();
-        const list = state.demoFiles.filter(f => (state.section === 'trash' ? f.trashed : !f.trashed));
-        if (q) {
-          return list.filter(f => f.name !== VAULT_MARKER && (
-            f.name.toLowerCase().includes(q) ||
-            ((state.meta[f.id] && state.meta[f.id].tags) || []).some(t => t.toLowerCase().includes(q))
-          ));
-        }
-        if (state.section === 'root' || state.section === 'folder') return list.filter(f => (f.parents || []).includes(state.folderId));
-        if (state.section === 'starred') return list.filter(f => f.starred);
-        if (state.section === 'images') return list.filter(f => !isFolder(f) && (f.mimeType || '').startsWith('image/'));
-        if (state.section === 'videos') return list.filter(f => !isFolder(f) && (f.mimeType || '').startsWith('video/'));
-        if (state.section === 'documents') return list.filter(f => !isFolder(f) && (f.mimeType === 'application/pdf' || (f.mimeType || '').includes('word') || (f.mimeType || '').startsWith('text/')));
-        if (state.section === 'vaults') return list.filter(f => isVault(f.id));
-        if (state.section === 'recent') return list.filter(f => !isFolder(f) && f.name !== VAULT_MARKER).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime)).slice(0, 30);
-        return list;
-      }
-
-      async function queryLive() {
-        const parts = [state.section === 'trash' ? 'trashed = true' : 'trashed = false'];
-        const q = state.search.trim().replace(/'/g, "\\'");
-        if (q) parts.push("name contains '" + q + "'");
-        else if (state.section === 'root' || state.section === 'folder') parts.push("'" + state.folderId + "' in parents");
-        else if (state.section === 'starred') parts.push('starred = true');
-        else if (state.section === 'images') parts.push("mimeType contains 'image/'");
-        else if (state.section === 'videos') parts.push("mimeType contains 'video/'");
-        else if (state.section === 'documents') parts.push("(mimeType = 'application/pdf' or mimeType contains 'document' or mimeType contains 'text/')");
-        else if (state.section === 'recent') parts.push("mimeType != '" + FOLDER_MIME + "'");
-        const p = new URLSearchParams({ q: parts.join(' and '), fields: 'files(' + FILE_FIELDS + ')', pageSize: '200', orderBy: 'folder,name' });
-        const res = await driveFetch('https://www.googleapis.com/drive/v3/files?' + p);
-        let files = res.files || [];
-        if (state.section === 'vaults') files = files.filter(f => isVault(f.id));
-        return files;
-      }
-
-      function findFile(id) {
-        return state.files.find(f => f.id === id) || state.rootFolders.find(f => f.id === id) || state.demoFiles.find(f => f.id === id);
-      }
-
-      function renderDrawer() {
-        const body = $('drawerBody');
-        if (!body) return;
-
-        const vid = activeVaultId();
-        if (vid && !isUnlocked(vid) && !state.search.trim()) {
-          const kv = knownVaults.get(vid);
-          const name = (kv && kv.name) || 'Mappe';
-          const isDemo = state.mode === 'demo' && vid === DEMO_VAULT_ID;
-          const anon = state.settings.anonymousVaults;
-          body.innerHTML =
-            '<div class="unlock-wrap">' +
-              '<div class="unlock-card" style="' + (anon ? 'border-color:var(--border-strong)' : '') + '">' +
-                '<div class="unlock-icon" style="' + (anon ? 'background:rgba(148,163,184,0.14);color:var(--text-sec);border-color:var(--border-strong)' : '') + '">' +
-                  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
-                '</div>' +
-                '<div>' +
-                  '<h3 style="margin:0;font-size:17px">' + esc(name) + '</h3>' +
-                  '<p style="margin:4px 0 0;font-size:12px;color:var(--text-muted)">' + (anon ? 'Indtast adgangskode for at fortsætte.' : 'Beskyttet med AES-256-GCM. Nøgler gemmes kun i RAM.') + '</p>' +
-                '</div>' +
-                (!hasWebCrypto ? '<div class="callout warn">Åbnet uden HTTPS. Åbn via <strong>HTTPS (GitHub Pages)</strong> for ægte AES-256-GCM.</div>' : '') +
-                (isDemo ? '<div style="font-size:11.5px;color:var(--text-muted);background:rgba(148,163,184,0.12);padding:3px 10px;border-radius:999px">Demo-kode: <strong style="color:var(--text)">demo1234</strong></div>' : '') +
-                '<div class="pw-wrap">' +
-                  '<input id="unlockPw" class="input" type="password" placeholder="Adgangskode" />' +
-                  '<button class="pw-eye" onclick="MD.togglePw(\'unlockPw\')" aria-label="Vis kode">👁</button>' +
-                '</div>' +
-                '<div id="unlockErr" class="err-text"></div>' +
-                '<button id="unlockBtn" class="btn ' + (anon ? 'btn-sky' : 'btn-emerald') + '" style="width:100%">Åbn</button>' +
-              '</div>' +
-            '</div>';
-          const inp = $('unlockPw');
-          const btn = $('unlockBtn');
-          if (btn) btn.addEventListener('click', () => doUnlock(vid));
-          if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') doUnlock(vid); });
-          return;
-        }
-
-        const list = state.files.filter(f => f.name !== VAULT_MARKER);
-        list.sort((a, b) => {
-          if (state.sortBy === 'size') return Number(b.size || 0) - Number(a.size || 0);
-          if (state.sortBy === 'modifiedTime') return new Date(b.modifiedTime || 0) - new Date(a.modifiedTime || 0);
-          return a.name.localeCompare(b.name, 'da', { numeric: true });
-        });
-
-        const folders = list.filter(f => isFolder(f) && !f.trashed);
-        const files = list.filter(f => !isFolder(f) || f.trashed);
-
-        if (!folders.length && !files.length) {
-          body.innerHTML = '<div class="empty-state"><strong style="color:#fff">Ingen filer</strong><span>' + (state.search ? 'Ingen resultater for din søgning.' : 'Klik på Upload eller + Ny for at tilføje filer.') + '</span></div>';
-          return;
-        }
-
-        let html = '';
-        if (folders.length) {
-          html += '<div class="section-label">' + (state.section === 'root' ? 'Mapper (stjerne-orbs)' : 'Undermapper (måne-orbs)') + '</div><div class="moons-strip">';
-          html += folders.map(f => {
-            const st = folderStats(f.id);
-            const vCls = (isVault(f.id) && !state.settings.anonymousVaults) ? ('vault' + (isUnlocked(f.id) ? ' unlocked' : '')) : '';
-            return '<div class="moon-chip" onclick="MD.openFolder(\'' + f.id + '\',\'' + esc(f.name) + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
-              '<div class="moon-orb ' + vCls + '"></div>' +
-              '<div><div style="font-size:12px;font-weight:600">' + esc(f.name) + '</div><div style="font-size:10px;color:var(--text-muted)">' + fmtBytes(st.bytes, true) + '</div></div>' +
-            '</div>';
-          }).join('');
-          html += '</div>';
-        }
-
-        if (files.length) {
-          html += '<div class="section-label">Filer (' + files.length + ')</div>';
-          if (state.settings.drawerLayout === 'grid') {
-            html += '<div class="file-grid">' + files.map(f => {
-              const thumb = f.thumbUrl ? '<img src="' + f.thumbUrl + '" alt="" />' : fileIcon(f, 34);
-              return '<div class="card ' + (state.selectedId === f.id ? 'selected' : '') + '" draggable="true" ondragstart="MD.onDragStart(event,\'' + f.id + '\')" onclick="MD.selectFile(\'' + f.id + '\')" ondblclick="MD.openFile(\'' + f.id + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
-                '<div class="card-thumb">' + thumb + '<button class="card-menu-btn" onclick="event.stopPropagation();MD.openCtxMenu(event,\'' + f.id + '\',true)">•••</button></div>' +
-                '<div class="file-name">' + esc(f.name) + '</div>' +
-                '<div class="file-meta"><span>' + fmtBytes(f.size) + '</span><span>' + fmtDate(f.modifiedTime) + '</span></div>' +
-              '</div>';
-            }).join('') + '</div>';
-          } else {
-            html += '<div class="file-list">' + files.map(f => {
-              const thumb = f.thumbUrl ? '<img src="' + f.thumbUrl + '" alt="" />' : fileIcon(f, 20);
-              const tags = ((state.meta[f.id] && state.meta[f.id].tags) || []).map(t => '<span class="file-tag" style="background:rgba(192,132,252,0.2);color:#d8b4fe">' + esc(t) + '</span>').join('');
-              return '<div class="file-item ' + (state.selectedId === f.id ? 'selected' : '') + '" draggable="true" ondragstart="MD.onDragStart(event,\'' + f.id + '\')" onclick="MD.selectFile(\'' + f.id + '\')" ondblclick="MD.openFile(\'' + f.id + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
-                '<div class="file-thumb">' + thumb + '</div>' +
-                '<div class="file-info"><div class="file-name">' + esc(f.name) + '</div><div class="file-meta"><span>' + fmtBytes(f.size) + '</span><span>·</span><span>' + fmtDate(f.modifiedTime) + '</span>' + tags + '</div></div>' +
-                '<div class="file-acts" onclick="event.stopPropagation()">' +
-                  '<button class="btn-icon" style="width:28px;height:28px;color:' + (f.starred ? 'var(--amber)' : 'var(--text-muted)') + '" onclick="MD.toggleStar(\'' + f.id + '\')" title="Stjerne">★</button>' +
-                  '<button class="btn-icon" style="width:28px;height:28px" onclick="MD.openCtxMenu(event,\'' + f.id + '\',true)" title="Mere">•••</button>' +
-                '</div>' +
-              '</div>';
-            }).join('') + '</div>';
-          }
-        }
-        body.innerHTML = html;
-      }
-
-      function selectFile(id) {
-        state.selectedId = id;
-        renderDrawer();
-        if (state.inspectorId) renderInspector(id);
-      }
-
-      function openFile(id) {
-        const f = findFile(id);
-        if (!f) return;
-        if (isFolder(f) && !f.trashed) openFolder(f.id, f.name);
-        else openLightbox(f.id);
-      }
-
-      /* ========================================================================
-         9. VAULT UNLOCK & LOCK
-         ======================================================================== */
-      async function fetchVaultMarker(fid) {
-        const kv = knownVaults.get(fid);
-        if (kv && kv.meta) return kv.meta;
-        if (state.mode === 'demo') {
-          const mf = state.demoFiles.find(f => f.name === VAULT_MARKER && (f.parents || []).includes(fid));
-          if (!mf) return null;
-          const m = JSON.parse(mf.content);
-          if (kv) kv.meta = m;
-          return m;
-        }
-        const mid = (kv && kv.markerId) || (state.files.find(f => f.name === VAULT_MARKER) || {}).id;
-        if (!mid) throw new Error('Nøglefil ikke fundet.');
-        const m = await driveFetch('https://www.googleapis.com/drive/v3/files/' + mid + '?alt=media');
-        if (kv) kv.meta = m;
-        return m;
-      }
-
-      async function doUnlock(fid) {
-        const pw = ($('unlockPw') || {}).value || '';
-        const err = $('unlockErr');
-        const btn = $('unlockBtn');
-        if (!pw) {
-          err.textContent = 'Indtast adgangskode.';
-          err.style.display = 'block';
-          return;
-        }
-        btn.disabled = true;
-        btn.textContent = 'Låser op…';
-        err.style.display = 'none';
-        try {
-          const meta = await fetchVaultMarker(fid);
-          if (!hasWebCrypto || !meta) {
-            if (state.mode === 'demo' && fid === DEMO_VAULT_ID && pw === 'demo1234') {
-              unlockedVaults.set(fid, { key: null, saltBytes: null, meta, isFallback: true });
-              renderStage();
-              updateBanners();
-              renderDrawer();
-              return;
-            }
-            throw new Error(!hasWebCrypto ? 'Kræver HTTPS (GitHub Pages) for ægte AES-256-GCM.' : 'WRONG');
-          }
-          const derived = await verifyVaultPassword(pw, meta);
-          unlockedVaults.set(fid, { key: derived.key, saltBytes: derived.saltBytes, meta, isFallback: false });
-          renderStage();
-          updateBanners();
-          renderDrawer();
-        } catch (e) {
-          err.textContent = e.message === 'WRONG' ? 'Forkert adgangskode.' : e.message;
-          err.style.display = 'block';
-          btn.disabled = false;
-          btn.textContent = 'Åbn';
+        const delBtn = $('drawerDeleteFolderBtn');
+        if (delBtn) {
+          delBtn.style.display = (state.section === 'folder' && !state.search.trim() && state.folderId !== 'root') ? 'inline-flex' : 'none';
         }
       }
 
@@ -2955,6 +2833,292 @@
         updateBanners();
         if (state.drawerOpen) renderDrawer();
         toast('Alle bokse er nu låst.', 'info');
+      }
+
+      /* ========================================================================
+         9. DATAHENTNING, DRAWER-RENDERING & BOKS-OPLÅSNING
+         ======================================================================== */
+      function findFile(id) {
+        if (!id) return null;
+        if (state.mode === 'demo') {
+          return state.demoFiles.find(f => f.id === id) || null;
+        }
+        return state.files.find(f => f.id === id) || state.rootFolders.find(f => f.id === id) || null;
+      }
+
+      function updateDockActive() {
+        const btns = document.querySelectorAll('#quickDock .dock-btn');
+        btns.forEach(b => {
+          const active = state.drawerOpen && !state.search.trim() && b.getAttribute('data-sec') === state.section;
+          b.classList.toggle('active', active);
+        });
+      }
+
+      async function loadFiles() {
+        renderBreadcrumbs();
+        updateBanners();
+        updateDockActive();
+
+        const vid = activeVaultId();
+        if (vid && !isUnlocked(vid) && !state.search.trim()) {
+          state.files = [];
+          renderDrawer();
+          return;
+        }
+
+        const q = state.search.trim().toLowerCase();
+        if (state.mode === 'demo') {
+          let list = state.demoFiles.filter(f => f.name !== VAULT_MARKER);
+          if (q) {
+            list = list.filter(f => {
+              if (f.trashed) return false;
+              const pid = (f.parents || [])[0];
+              if (pid && isVault(pid) && !isUnlocked(pid)) return false;
+              const m = state.meta[f.id];
+              const tagMatch = m && Array.isArray(m.tags) && m.tags.some(t => t.toLowerCase().includes(q));
+              const noteMatch = m && m.note && m.note.toLowerCase().includes(q);
+              return (f.name || '').toLowerCase().includes(q) || tagMatch || noteMatch;
+            });
+          } else if (state.section === 'trash') {
+            list = list.filter(f => f.trashed);
+          } else if (state.section === 'root') {
+            list = list.filter(f => !f.trashed && (f.parents || []).includes('root'));
+          } else if (state.section === 'folder') {
+            list = list.filter(f => !f.trashed && (f.parents || []).includes(state.folderId));
+          } else if (state.section === 'starred') {
+            list = list.filter(f => !f.trashed && f.starred);
+          } else if (state.section === 'recent') {
+            list = list.filter(f => !f.trashed && !isFolder(f)).sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime));
+          } else if (state.section === 'images') {
+            list = list.filter(f => !f.trashed && (f.mimeType || '').startsWith('image/'));
+          } else if (state.section === 'documents') {
+            list = list.filter(f => !f.trashed && !isFolder(f) && (
+              (f.mimeType || '').includes('pdf') ||
+              (f.mimeType || '').includes('word') ||
+              (f.mimeType || '').startsWith('text/') ||
+              /\.(pdf|doc|docx|txt|md)$/i.test(f.name || '')
+            ));
+          } else if (state.section === 'videos') {
+            list = list.filter(f => !f.trashed && (f.mimeType || '').startsWith('video/'));
+          } else if (state.section === 'vaults') {
+            list = list.filter(f => !f.trashed && isVault(f.id));
+          }
+          state.files = list;
+          renderDrawer();
+          return;
+        }
+
+        try {
+          let query = "name != '" + VAULT_MARKER + "'";
+          if (q) {
+            query += " and trashed = false and name contains '" + q.replace(/'/g, "\\'") + "'";
+          } else if (state.section === 'trash') {
+            query += ' and trashed = true';
+          } else if (state.section === 'root') {
+            query += " and 'root' in parents and trashed = false";
+          } else if (state.section === 'folder') {
+            query += " and '" + state.folderId + "' in parents and trashed = false";
+          } else if (state.section === 'starred') {
+            query += ' and starred = true and trashed = false';
+          } else if (state.section === 'images') {
+            query += " and mimeType contains 'image/' and trashed = false";
+          } else if (state.section === 'videos') {
+            query += " and mimeType contains 'video/' and trashed = false";
+          } else if (state.section === 'documents') {
+            query += " and (mimeType = 'application/pdf' or mimeType contains 'document' or mimeType contains 'text/') and trashed = false";
+          } else {
+            query += ' and trashed = false';
+          }
+          const p = new URLSearchParams({ q: query, fields: 'files(' + FILE_FIELDS + ')', pageSize: '100' });
+          const res = await driveFetch('https://www.googleapis.com/drive/v3/files?' + p);
+          let files = res.files || [];
+          if (state.section === 'vaults') files = files.filter(f => isVault(f.id));
+          state.files = files;
+          if (state.section === 'folder') {
+            const bytes = files.filter(f => !isFolder(f)).reduce((s, f) => s + Number(f.size || 0), 0);
+            liveSizeCache.set(state.folderId, { bytes, count: files.length });
+          }
+        } catch (e) {
+          state.files = [];
+          toast('Kunne ikke hente filer: ' + e.message, 'error');
+        }
+        renderDrawer();
+      }
+
+      function renderUnlockView(body, vid) {
+        const kv = knownVaults.get(vid) || { name: 'Mappe' };
+        const anon = state.settings.anonymousVaults;
+        body.innerHTML =
+          '<div class="unlock-wrap">' +
+            '<div class="unlock-card" style="' + (anon ? 'border-color:var(--border-strong);' : '') + '">' +
+              (anon
+                ? ''
+                : '<div class="unlock-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>') +
+              '<div style="font-size:16px;font-weight:700">' + esc(kv.name) + '</div>' +
+              '<div style="font-size:12.5px;color:var(--text-muted)">' + (anon ? 'Indtast adgangskode for at åbne.' : 'Denne boks er krypteret. Indtast adgangskoden.') + '</div>' +
+              '<div class="pw-wrap">' +
+                '<input id="unlockPwInp" class="input" type="password" placeholder="Adgangskode" autocomplete="off" />' +
+                '<button class="pw-eye" type="button" onclick="MD.togglePw(\'unlockPwInp\')">👁</button>' +
+              '</div>' +
+              '<div id="unlockErr" class="err-text"></div>' +
+              '<button id="unlockSubmitBtn" class="btn ' + (anon ? 'btn-sky' : 'btn-emerald') + '" style="width:100%">Åbn</button>' +
+            '</div>' +
+          '</div>';
+
+        const inp = $('unlockPwInp');
+        const btn = $('unlockSubmitBtn');
+        const err = $('unlockErr');
+        const submit = async () => {
+          const pw = (inp && inp.value) || '';
+          if (!pw) { err.textContent = 'Indtast adgangskode.'; err.style.display = 'block'; return; }
+          btn.disabled = true;
+          err.style.display = 'none';
+          try {
+            if (state.mode === 'demo' && vid === DEMO_VAULT_ID) {
+              if (pw !== 'demo1234') throw new Error('WRONG');
+              if (hasWebCrypto && kv.meta) {
+                const { key, saltBytes } = await verifyVaultPassword(pw, kv.meta);
+                unlockedVaults.set(vid, { key, saltBytes, meta: kv.meta, isFallback: false });
+              } else {
+                unlockedVaults.set(vid, { key: null, saltBytes: null, meta: null, isFallback: true });
+              }
+            } else {
+              let meta = kv.meta;
+              if (!meta) {
+                if (state.mode === 'demo') {
+                  const mf = state.demoFiles.find(f => f.id === kv.markerId);
+                  meta = mf && mf.content ? JSON.parse(mf.content) : null;
+                } else {
+                  meta = await driveFetch('https://www.googleapis.com/drive/v3/files/' + kv.markerId + '?alt=media');
+                }
+                kv.meta = meta;
+              }
+              if (!meta || !hasWebCrypto) throw new Error('Kræver HTTPS for at låse op.');
+              const { key, saltBytes } = await verifyVaultPassword(pw, meta);
+              unlockedVaults.set(vid, { key, saltBytes, meta, isFallback: false });
+            }
+            renderStage();
+            await loadFiles();
+          } catch (e) {
+            err.textContent = e.message === 'WRONG' ? 'Forkert adgangskode.' : e.message;
+            err.style.display = 'block';
+            btn.disabled = false;
+            if (inp) { inp.focus(); inp.select(); }
+          }
+        };
+        if (btn) btn.addEventListener('click', submit);
+        if (inp) {
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+          setTimeout(() => inp.focus(), 60);
+        }
+      }
+
+      function sortItems(items) {
+        const by = state.sortBy || 'name';
+        return items.slice().sort((a, b) => {
+          if (by === 'size') return Number(b.size || 0) - Number(a.size || 0);
+          if (by === 'modifiedTime') return new Date(b.modifiedTime || 0) - new Date(a.modifiedTime || 0);
+          return (a.name || '').localeCompare(b.name || '', 'da');
+        });
+      }
+
+      function renderDrawer() {
+        const body = $('drawerBody');
+        if (!body) return;
+        updateDockActive();
+
+        const vid = activeVaultId();
+        if (vid && !isUnlocked(vid) && !state.search.trim()) {
+          renderUnlockView(body, vid);
+          return;
+        }
+
+        const folders = sortItems(state.files.filter(f => isFolder(f)));
+        const files = sortItems(state.files.filter(f => !isFolder(f)));
+        const isGrid = state.settings.drawerLayout === 'grid';
+
+        if (!folders.length && !files.length) {
+          body.innerHTML =
+            '<div class="empty-state">' +
+              '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>' +
+              '<span>' + (state.section === 'trash' ? 'Papirkurven er tom.' : (state.search.trim() ? 'Ingen resultater fundet.' : 'Ingen filer endnu.')) + '</span>' +
+            '</div>';
+          return;
+        }
+
+        let html = '';
+
+        if (folders.length && state.section !== 'trash') {
+          html += '<div class="section-label">Mapper</div><div class="moons-strip">';
+          folders.forEach(f => {
+            const v = isVault(f.id) && !state.settings.anonymousVaults;
+            const u = isUnlocked(f.id);
+            html +=
+              '<div class="moon-chip" draggable="true" ondragstart="MD.onDragStart(event,\'' + f.id + '\')" onclick="MD.openFolder(\'' + f.id + '\',\'' + esc(f.name) + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
+                '<div class="moon-orb' + (v ? ' vault' + (u ? ' unlocked' : '') : '') + '"></div>' +
+                '<span style="font-size:12.5px;font-weight:600">' + esc(f.name) + '</span>' +
+              '</div>';
+          });
+          html += '</div>';
+        }
+
+        const displayFiles = state.section === 'trash' ? sortItems(state.files) : files;
+        if (displayFiles.length) {
+          html += '<div class="section-label">' + (state.section === 'trash' ? 'I papirkurven' : 'Filer') + '</div>';
+          if (isGrid) {
+            html += '<div class="file-grid">';
+            displayFiles.forEach(f => {
+              const sel = state.selectedId === f.id ? ' selected' : '';
+              const thumb = f.thumbUrl ? '<img src="' + f.thumbUrl + '" alt="" />' : fileIcon(f, 32);
+              html +=
+                '<div class="card' + sel + '" draggable="true" ondragstart="MD.onDragStart(event,\'' + f.id + '\')" onclick="MD.selectFile(\'' + f.id + '\')" ondblclick="MD.openFile(\'' + f.id + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
+                  '<div class="card-thumb">' + thumb +
+                    '<button class="card-menu-btn" onclick="MD.openCtxMenu(event,\'' + f.id + '\',true)" aria-label="Menu">⋮</button>' +
+                  '</div>' +
+                  '<div class="file-name">' + esc(f.name) + '</div>' +
+                  '<div class="file-meta">' + (isFolder(f) ? 'Mappe' : fmtBytes(f.size)) + ' · ' + fmtDate(f.modifiedTime) + '</div>' +
+                '</div>';
+            });
+            html += '</div>';
+          } else {
+            html += '<div class="file-list">';
+            displayFiles.forEach(f => {
+              const sel = state.selectedId === f.id ? ' selected' : '';
+              const thumb = f.thumbUrl ? '<img src="' + f.thumbUrl + '" alt="" />' : fileIcon(f, 20);
+              const m = state.meta[f.id];
+              const tags = m && Array.isArray(m.tags) ? m.tags.map(t => '<span class="file-tag" style="background:rgba(192,132,252,0.2);color:#e9d5ff">' + esc(t) + '</span>').join('') : '';
+              html +=
+                '<div class="file-item' + sel + '" draggable="true" ondragstart="MD.onDragStart(event,\'' + f.id + '\')" onclick="MD.selectFile(\'' + f.id + '\');MD.openFile(\'' + f.id + '\')" oncontextmenu="MD.openCtxMenu(event,\'' + f.id + '\')">' +
+                  '<div class="file-thumb">' + thumb + '</div>' +
+                  '<div class="file-info">' +
+                    '<div class="file-name">' + esc(f.name) + '</div>' +
+                    '<div class="file-meta"><span>' + (isFolder(f) ? 'Mappe' : fmtBytes(f.size)) + '</span><span>·</span><span>' + fmtDate(f.modifiedTime) + '</span>' + tags + '</div>' +
+                  '</div>' +
+                  '<div class="file-acts" onclick="event.stopPropagation()">' +
+                    (f.trashed
+                      ? '<button class="btn-icon" style="width:28px;height:28px" title="Gendan" onclick="MD.trashFile(\'' + f.id + '\',false)">↺</button>'
+                      : '<button class="btn-icon" style="width:28px;height:28px;color:' + (f.starred ? 'var(--amber)' : 'var(--text-muted)') + '" title="Stjerne" onclick="MD.toggleStar(\'' + f.id + '\')">' + (f.starred ? '★' : '☆') + '</button>') +
+                    '<button class="btn-icon" style="width:28px;height:28px" title="Menu" onclick="MD.openCtxMenu(event,\'' + f.id + '\',true)">⋮</button>' +
+                  '</div>' +
+                '</div>';
+            });
+            html += '</div>';
+          }
+        }
+
+        body.innerHTML = html;
+      }
+
+      function selectFile(id) {
+        state.selectedId = id;
+        renderDrawer();
+      }
+
+      function openFile(id) {
+        const f = findFile(id);
+        if (!f) return;
+        if (isFolder(f)) openFolder(f.id, f.name);
+        else openLightbox(f.id);
       }
 
       /* ========================================================================
@@ -3416,17 +3580,67 @@
         orbitAnim.hoverPaused = false;
       }
 
-      function openModal(title, body, footer, tabs = '') {
+      const modalState = {
+        trackDirty: false,
+        initialSnapshot: '',
+        onSave: null
+      };
+
+      function getModalFormSnapshot() {
+        const body = $('modalBody');
+        if (!body) return '';
+        const fields = Array.from(body.querySelectorAll('input, textarea, select')).filter(el => el.type !== 'file');
+        return JSON.stringify(fields.map(el => (el.type === 'checkbox' || el.type === 'radio') ? !!el.checked : el.value));
+      }
+
+      function isModalDirty() {
+        return modalState.trackDirty && getModalFormSnapshot() !== modalState.initialSnapshot;
+      }
+
+      function openUnsavedConfirm() {
+        const cb = $('confirmBackdrop');
+        if (cb) cb.classList.add('open');
+        orbitAnim.hoverPaused = false;
+      }
+
+      function closeUnsavedConfirm() {
+        const cb = $('confirmBackdrop');
+        if (cb) cb.classList.remove('open');
+        orbitAnim.hoverPaused = false;
+      }
+
+      function openModal(title, body, footer, tabs = '', opts = null) {
         $('modalTitle').textContent = title;
         $('modalTabs').innerHTML = tabs;
         $('modalBody').innerHTML = body;
         $('modalFooter').innerHTML = footer;
         $('modalBackdrop').classList.add('open');
+        if (opts && opts.trackDirty) {
+          modalState.trackDirty = true;
+          modalState.onSave = typeof opts.onSave === 'function' ? opts.onSave : null;
+          modalState.initialSnapshot = getModalFormSnapshot();
+        } else {
+          modalState.trackDirty = false;
+          modalState.onSave = null;
+          modalState.initialSnapshot = '';
+        }
         orbitAnim.hoverPaused = false;
+      }
+
+      function requestCloseModal() {
+        if (isModalDirty()) {
+          openUnsavedConfirm();
+          return;
+        }
+        closeModal();
       }
 
       function closeModal() {
         $('modalBackdrop').classList.remove('open');
+        closeUnsavedConfirm();
+        modalState.trackDirty = false;
+        modalState.onSave = null;
+        modalState.initialSnapshot = '';
         orbitAnim.hoverPaused = false;
       }
 
@@ -3459,10 +3673,19 @@
       function openNewFolderModal() {
         openModal(
           'Ny mappe',
-          '<input id="nfInp" class="input" placeholder="Mappenavn" value="Ny mappe" />',
+          '<input id="nfInp" class="input" placeholder="Mappenavn" value="Ny mappe" />' +
+          '<div id="nfErr" class="err-text"></div>',
           '<button class="btn btn-sec" onclick="MD.closeModal()">Annuller</button>' +
-          '<button class="btn btn-sky" onclick="MD.submitNewFolder()">Opret</button>'
+          '<button class="btn btn-sky" onclick="MD.submitNewFolder()">Opret</button>',
+          '',
+          { trackDirty: true, onSave: () => window.MD.submitNewFolder() }
         );
+        const inp = $('nfInp');
+        if (inp) {
+          inp.focus();
+          inp.select();
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') window.MD.submitNewFolder(); });
+        }
       }
 
       function openRenameModal(id) {
@@ -3470,10 +3693,19 @@
         if (!f) return;
         openModal(
           'Omdøb',
-          '<input id="rnInp" class="input" value="' + esc(f.name) + '" />',
+          '<input id="rnInp" class="input" value="' + esc(f.name) + '" />' +
+          '<div id="rnErr" class="err-text"></div>',
           '<button class="btn btn-sec" onclick="MD.closeModal()">Annuller</button>' +
-          '<button class="btn btn-sky" onclick="MD.closeModal();MD.renameFile(\'' + id + '\',document.getElementById(\'rnInp\').value)">Gem</button>'
+          '<button class="btn btn-sky" onclick="MD.submitRename(\'' + id + '\')">Gem</button>',
+          '',
+          { trackDirty: true, onSave: () => window.MD.submitRename(id) }
         );
+        const inp = $('rnInp');
+        if (inp) {
+          inp.focus();
+          inp.select();
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') window.MD.submitRename(id); });
+        }
       }
 
       function openNewVaultModal() {
@@ -3486,7 +3718,9 @@
           '<div class="callout warn">Koden kan <strong>ikke</strong> nulstilles via e-mail. Glemmer du den, er filerne tabt.</div>' +
           '<div id="vErr" class="err-text"></div>',
           '<button class="btn btn-sec" onclick="MD.closeModal()">Annuller</button>' +
-          '<button class="btn btn-emerald" ' + (!hasWebCrypto ? 'disabled' : '') + ' onclick="MD.submitNewVault()">Opret boks</button>'
+          '<button class="btn btn-emerald" ' + (!hasWebCrypto ? 'disabled' : '') + ' onclick="MD.submitNewVault()">Opret boks</button>',
+          '',
+          { trackDirty: true, onSave: () => window.MD.submitNewVault() }
         );
       }
 
@@ -3502,10 +3736,33 @@
       function confirmEmptyTrash() {
         openModal(
           'Tøm papirkurv?',
-          '<p style="margin:0;color:var(--text-sec)">Alle filer i papirkurven slettes permanent.</p>',
+          '<p style="margin:0;color:var(--text-sec)">Alle filer i papirkurven slettes permanent.</p>' +
+          '<div style="display:flex;flex-direction:column;gap:6px">' +
+            '<label for="emptyTrashInp" style="font-size:12px;color:var(--text-muted)">Skriv <strong style="color:var(--text)">DELETE</strong> med store bogstaver for at bekræfte.</label>' +
+            '<input id="emptyTrashInp" class="input" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="DELETE" />' +
+          '</div>',
           '<button class="btn btn-sec" onclick="MD.closeModal()">Annuller</button>' +
-          '<button class="btn btn-danger" onclick="MD.closeModal();MD.emptyTrash()">Tøm nu</button>'
+          '<button id="emptyTrashConfirmBtn" class="btn btn-danger" disabled>Tøm nu</button>'
         );
+        const inp = $('emptyTrashInp');
+        const btn = $('emptyTrashConfirmBtn');
+        if (!inp || !btn) return;
+        const execute = () => {
+          if (inp.value !== 'DELETE') return;
+          closeModal();
+          window.MD.emptyTrash();
+        };
+        inp.addEventListener('input', () => {
+          btn.disabled = inp.value !== 'DELETE';
+        });
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && inp.value === 'DELETE') {
+            e.preventDefault();
+            execute();
+          }
+        });
+        btn.addEventListener('click', execute);
+        setTimeout(() => inp.focus(), 40);
       }
 
       async function runDecryptLocal() {
@@ -3626,7 +3883,7 @@
               '<button class="btn btn-sm btn-danger" onclick="MD.resetDemoData()">Nulstil</button>' +
             '</div>';
         }
-        body += '<div class="version-footer">MitDrev Pro v2.4 — Andromeda</div>';
+        body += '<div class="version-footer">MitDrev Pro v2.5 — Andromeda</div>';
         openModal('Indstillinger', body, footer, tabsHtml);
       }
 
@@ -3665,21 +3922,47 @@
         runDecryptLocal,
         downloadById: id => downloadFile(findFile(id)),
         submitNewFolder: () => {
-          const v = ($('nfInp') || {}).value.trim();
-          if (v) {
-            closeModal();
-            createFolder(v).then(() => { toast('Oprettet!', 'success'); refreshRootFolders(); });
+          const inp = $('nfInp');
+          const err = $('nfErr');
+          const v = ((inp && inp.value) || '').trim();
+          if (!v) {
+            if (err) { err.textContent = 'Indtast et mappenavn.'; err.style.display = 'block'; }
+            toast('Indtast et mappenavn.', 'error');
+            if (inp) inp.focus();
+            return false;
           }
+          closeModal();
+          createFolder(v).then(() => { toast('Oprettet!', 'success'); refreshRootFolders(); });
+          return true;
+        },
+        submitRename: id => {
+          const inp = $('rnInp');
+          const err = $('rnErr');
+          const v = ((inp && inp.value) || '').trim();
+          if (!v) {
+            if (err) { err.textContent = 'Indtast et navn.'; err.style.display = 'block'; }
+            toast('Indtast et navn.', 'error');
+            if (inp) inp.focus();
+            return false;
+          }
+          closeModal();
+          renameFile(id, v);
+          return true;
         },
         submitNewVault: () => {
-          const n = ($('vName') || {}).value.trim();
-          const p1 = ($('vPw1') || {}).value;
-          const p2 = ($('vPw2') || {}).value;
+          const nInp = $('vName');
+          const p1Inp = $('vPw1');
+          const p2Inp = $('vPw2');
+          const n = ((nInp && nInp.value) || '').trim();
+          const p1 = (p1Inp && p1Inp.value) || '';
+          const p2 = (p2Inp && p2Inp.value) || '';
           const e = $('vErr');
-          if (!n) { e.textContent = 'Indtast navn.'; e.style.display = 'block'; }
-          else if (p1.length < 6) { e.textContent = 'Mindst 6 tegn.'; e.style.display = 'block'; }
-          else if (p1 !== p2) { e.textContent = 'Koderne matcher ikke.'; e.style.display = 'block'; }
-          else { closeModal(); createVault(n, p1); }
+          if (!n) { e.textContent = 'Indtast navn.'; e.style.display = 'block'; if (nInp) nInp.focus(); return false; }
+          if (p1.length < 6) { e.textContent = 'Mindst 6 tegn.'; e.style.display = 'block'; if (p1Inp) p1Inp.focus(); return false; }
+          if (p1 !== p2) { e.textContent = 'Koderne matcher ikke.'; e.style.display = 'block'; if (p2Inp) p2Inp.focus(); return false; }
+          closeModal();
+          createVault(n, p1);
+          return true;
         },
         emptyTrash: () => Promise.all(state.files.map(f => deleteForever(f.id))),
         resetCustomBg: () => clearCustomBgBlob().then(() => { applyCustomBg(null); toast('Nulstillet!', 'info'); openSettingsModal('appearance'); }),
@@ -3722,6 +4005,13 @@
         $('settingsBtn').addEventListener('click', () => openSettingsModal('appearance'));
 
         $('drawerCloseBtn').addEventListener('click', closeDrawer);
+        $('drawerDeleteFolderBtn').addEventListener('click', () => {
+          if (state.section !== 'folder' || state.folderId === 'root') return;
+          const id = state.folderId;
+          trashFile(id, true);
+          if (state.currentView === 'list') openSection('root');
+          else closeDrawer();
+        });
         $('drawerUploadBtn').addEventListener('click', () => $('fileInput').click());
         $('drawerNewFolderBtn').addEventListener('click', openNewFolderModal);
         $('dListBtn').addEventListener('click', () => setDrawerLayout('list'));
@@ -3732,11 +4022,22 @@
         $('inspectorCloseBtn').addEventListener('click', closeInspector);
         $('lbCloseBtn').addEventListener('click', closeLightbox);
         $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) closeLightbox(); });
-        $('modalCloseBtn').addEventListener('click', closeModal);
-        $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
+        $('modalCloseBtn').addEventListener('click', requestCloseModal);
+        $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) requestCloseModal(); });
+        $('confirmCloseBtn').addEventListener('click', closeUnsavedConfirm);
+        $('confirmStayBtn').addEventListener('click', closeUnsavedConfirm);
+        $('confirmDiscardBtn').addEventListener('click', () => { closeUnsavedConfirm(); closeModal(); });
+        $('confirmSaveBtn').addEventListener('click', () => {
+          const saveFn = modalState.onSave;
+          closeUnsavedConfirm();
+          if (typeof saveFn === 'function') saveFn();
+        });
 
-        $('quickDock').querySelectorAll('.dock-btn').forEach(btn => {
-          btn.addEventListener('click', () => openSection(btn.getAttribute('data-sec')));
+        $('quickDock').addEventListener('click', e => {
+          const btn = e.target.closest('.dock-btn');
+          if (!btn) return;
+          const sec = btn.getAttribute('data-sec');
+          if (sec) openSection(sec);
         });
 
         const bh = $('blackhole');
@@ -3831,6 +4132,7 @@
 
         document.addEventListener('click', () => { closeNewMenu(); closeCtxMenu(); });
         document.addEventListener('touchstart', () => { orbitAnim.hoverPaused = false; }, { passive: true });
+        document.addEventListener('pointerdown', e => { if (!e || e.pointerType !== 'mouse') orbitAnim.hoverPaused = false; }, { passive: true });
 
         window.addEventListener('resize', () => {
           renderStage();
@@ -3847,6 +4149,15 @@
         window.addEventListener('popstate', () => { orbitAnim.hoverPaused = false; });
 
         window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if ($('confirmBackdrop').classList.contains('open')) closeUnsavedConfirm();
+            else if ($('lightbox').classList.contains('open')) closeLightbox();
+            else if ($('modalBackdrop').classList.contains('open')) requestCloseModal();
+            else if (state.inspectorId) closeInspector();
+            else if ($('searchOverlay').classList.contains('open')) closeSearchOverlay(false);
+            else if (state.drawerOpen && state.currentView === 'galaxy') closeDrawer();
+            return;
+          }
           const tag = document.activeElement && document.activeElement.tagName;
           const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -3863,13 +4174,6 @@
             return;
           }
           if (e.key === ' ' && state.selectedId) { e.preventDefault(); openFile(state.selectedId); }
-          if (e.key === 'Escape') {
-            if ($('lightbox').classList.contains('open')) closeLightbox();
-            else if ($('modalBackdrop').classList.contains('open')) closeModal();
-            else if (state.inspectorId) closeInspector();
-            else if ($('searchOverlay').classList.contains('open')) closeSearchOverlay(false);
-            else if (state.drawerOpen && state.currentView === 'galaxy') closeDrawer();
-          }
         });
       }
 

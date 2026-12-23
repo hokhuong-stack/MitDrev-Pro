@@ -1623,6 +1623,10 @@
         memStore.set(k, v);
         try { window.localStorage.setItem(k, v); } catch (e) {}
       }
+      function safeRemove(k) {
+        memStore.delete(k);
+        try { window.localStorage.removeItem(k); } catch (e) {}
+      }
       function loadJSON(k, fb) {
         try {
           const r = safeGet(k);
@@ -1703,7 +1707,9 @@
       const KEYS = {
         SETTINGS: 'mitdrev_v2_settings',
         CLIENT_ID: 'mitdrev_v2_client_id',
-        META: 'mitdrev_v2_meta'
+        META: 'mitdrev_v2_meta',
+        GDRIVE_TOKEN: 'mitdrev_gdrive_token',
+        GDRIVE_AUTHED: 'mitdrev_gdrive_authed'
       };
       const FOLDER_MIME = 'application/vnd.google-apps.folder';
       const VAULT_MARKER = '.mitdrev-vault.json';
@@ -3302,6 +3308,71 @@
       /* ========================================================================
          11. GOOGLE DRIVE API V3
          ======================================================================== */
+      const TOKEN_SAFETY_MARGIN_MS = 60000;
+      const gdriveAuth = {
+        tokenClient: null,
+        clientId: null,
+        refreshTimer: null,
+        silentPromise: null,
+        silentResolve: null,
+        isSilentAttempt: false,
+        hasEverAuthed: safeGet(KEYS.GDRIVE_AUTHED) === '1'
+      };
+
+      function getStoredToken() {
+        const data = loadJSON(KEYS.GDRIVE_TOKEN, null);
+        if (!data || typeof data.access_token !== 'string' || !data.access_token || typeof data.expiresAt !== 'number') {
+          return null;
+        }
+        return data;
+      }
+
+      function saveStoredToken(accessToken, expiresInSec) {
+        const expiresAt = Date.now() + ((Number(expiresInSec) || 3600) * 1000);
+        saveJSON(KEYS.GDRIVE_TOKEN, { access_token: accessToken, expiresAt });
+        gdriveAuth.hasEverAuthed = true;
+        safeSet(KEYS.GDRIVE_AUTHED, '1');
+        return expiresAt;
+      }
+
+      function clearStoredToken() {
+        safeRemove(KEYS.GDRIVE_TOKEN);
+        if (gdriveAuth.refreshTimer) {
+          clearTimeout(gdriveAuth.refreshTimer);
+          gdriveAuth.refreshTimer = null;
+        }
+      }
+
+      function scheduleTokenRefresh(expiresAt) {
+        if (gdriveAuth.refreshTimer) {
+          clearTimeout(gdriveAuth.refreshTimer);
+          gdriveAuth.refreshTimer = null;
+        }
+        const delay = Math.max(10000, expiresAt - Date.now() - TOKEN_SAFETY_MARGIN_MS);
+        gdriveAuth.refreshTimer = setTimeout(() => {
+          if (state.mode === 'live' && state.clientId) {
+            requestSilentRefresh().catch(() => {});
+          }
+        }, delay);
+      }
+
+      function applyTokenToClients(accessToken) {
+        state.accessToken = accessToken;
+        try {
+          if (window.gapi && window.gapi.client && typeof window.gapi.client.setToken === 'function') {
+            window.gapi.client.setToken({ access_token: accessToken });
+          }
+        } catch (e) {}
+      }
+
+      function resolveSilentAttempt(ok) {
+        gdriveAuth.isSilentAttempt = false;
+        const fn = gdriveAuth.silentResolve;
+        gdriveAuth.silentResolve = null;
+        gdriveAuth.silentPromise = null;
+        if (fn) fn(ok);
+      }
+
       function loadGsi() {
         return new Promise((res, rej) => {
           if (window.google && window.google.accounts && window.google.accounts.oauth2) return res();
@@ -3315,6 +3386,132 @@
         });
       }
 
+      function ensureTokenClient(cid) {
+        if (gdriveAuth.tokenClient && gdriveAuth.clientId === cid) return gdriveAuth.tokenClient;
+        gdriveAuth.clientId = cid;
+        gdriveAuth.tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: DRIVE_SCOPE,
+          callback: async resp => {
+            const wasSilent = gdriveAuth.isSilentAttempt;
+            if (!resp || resp.error || !resp.access_token) {
+              if (wasSilent) {
+                clearStoredToken();
+                resolveSilentAttempt(false);
+              } else {
+                toast('Login fejlede: ' + ((resp && resp.error) || 'ukendt fejl'), 'error');
+              }
+              return;
+            }
+            const wasLive = state.mode === 'live';
+            const expiresAt = saveStoredToken(resp.access_token, resp.expires_in);
+            applyTokenToClients(resp.access_token);
+            scheduleTokenRefresh(expiresAt);
+            state.mode = 'live';
+            updateStatusUI();
+
+            if (wasSilent) {
+              resolveSilentAttempt(true);
+              if (!wasLive) {
+                knownVaults.clear();
+                unlockedVaults.clear();
+                liveSizeCache.clear();
+                await fetchQuota();
+                await discoverLiveVaults();
+                await refreshRootFolders();
+              }
+              return;
+            }
+
+            knownVaults.clear();
+            unlockedVaults.clear();
+            liveSizeCache.clear();
+            closeModal();
+            closeDrawer();
+            toast('Forbundet til Google Drev!', 'success');
+            await fetchQuota();
+            await discoverLiveVaults();
+            await refreshRootFolders();
+          },
+          error_callback: () => {
+            if (gdriveAuth.isSilentAttempt) {
+              clearStoredToken();
+              resolveSilentAttempt(false);
+            }
+          }
+        });
+        return gdriveAuth.tokenClient;
+      }
+
+      async function requestSilentRefresh() {
+        const cid = (state.clientId || '').trim();
+        if (!cid.includes('.apps.googleusercontent.com')) return false;
+        if (gdriveAuth.silentPromise) return gdriveAuth.silentPromise;
+
+        gdriveAuth.silentPromise = (async () => {
+          try {
+            await loadGsi();
+            const tc = ensureTokenClient(cid);
+            return await new Promise(resolve => {
+              gdriveAuth.isSilentAttempt = true;
+              gdriveAuth.silentResolve = resolve;
+              const fallbackTimer = setTimeout(() => {
+                if (gdriveAuth.isSilentAttempt) {
+                  clearStoredToken();
+                  resolveSilentAttempt(false);
+                }
+              }, 8000);
+              const origResolve = gdriveAuth.silentResolve;
+              gdriveAuth.silentResolve = ok => {
+                clearTimeout(fallbackTimer);
+                origResolve(ok);
+              };
+              tc.requestAccessToken({ prompt: '' });
+            });
+          } catch (e) {
+            clearStoredToken();
+            resolveSilentAttempt(false);
+            return false;
+          }
+        })();
+
+        return gdriveAuth.silentPromise;
+      }
+
+      async function restoreGoogleSession() {
+        const cid = (state.clientId || '').trim();
+        if (!cid.includes('.apps.googleusercontent.com')) return false;
+        const stored = getStoredToken();
+        if (!stored) return false;
+
+        if (Date.now() < stored.expiresAt - TOKEN_SAFETY_MARGIN_MS) {
+          applyTokenToClients(stored.access_token);
+          state.mode = 'live';
+          knownVaults.clear();
+          unlockedVaults.clear();
+          liveSizeCache.clear();
+          updateStatusUI();
+          scheduleTokenRefresh(stored.expiresAt);
+          try {
+            await fetchQuota();
+            if (state.mode !== 'live') return false;
+            await discoverLiveVaults();
+            await refreshRootFolders();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        // Token er udløbet eller tæt på udløb: forsøg stille fornyelse
+        const ok = await requestSilentRefresh();
+        if (!ok) {
+          clearStoredToken();
+          return false;
+        }
+        return true;
+      }
+
       async function connectGoogle(clientId) {
         const cid = (clientId || state.clientId || '').trim();
         if (!cid.includes('.apps.googleusercontent.com')) return toast('Indtast et gyldigt Google Client ID.', 'error');
@@ -3322,40 +3519,39 @@
         safeSet(KEYS.CLIENT_ID, cid);
         try {
           await loadGsi();
-          const tc = window.google.accounts.oauth2.initTokenClient({
-            client_id: cid,
-            scope: DRIVE_SCOPE,
-            callback: async resp => {
-              if (resp.error) return toast('Login fejlede: ' + resp.error, 'error');
-              state.accessToken = resp.access_token;
-              state.mode = 'live';
-              knownVaults.clear();
-              unlockedVaults.clear();
-              liveSizeCache.clear();
-              closeModal();
-              closeDrawer();
-              updateStatusUI();
-              toast('Forbundet til Google Drev!', 'success');
-              await fetchQuota();
-              await discoverLiveVaults();
-              await refreshRootFolders();
-            }
-          });
-          tc.requestAccessToken({ prompt: 'consent' });
+          const tc = ensureTokenClient(cid);
+          gdriveAuth.isSilentAttempt = false;
+          tc.requestAccessToken({ prompt: gdriveAuth.hasEverAuthed ? '' : 'consent' });
         } catch (e) { toast(e.message, 'error'); }
       }
 
-      async function disconnectGoogle() {
+      async function disconnectGoogle(opts = {}) {
+        const { silent = false, revoke = true, forgetAuth = true } = opts;
+        const tokenToRevoke = state.accessToken;
+        clearStoredToken();
+        if (forgetAuth) {
+          gdriveAuth.hasEverAuthed = false;
+          safeRemove(KEYS.GDRIVE_AUTHED);
+        }
+        if (revoke && tokenToRevoke) {
+          try {
+            if (window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+              window.google.accounts.oauth2.revoke(tokenToRevoke, () => {});
+            }
+          } catch (e) {}
+        }
         state.mode = 'demo';
-        state.accessToken = null;
+        applyTokenToClients(null);
         state.userEmail = null;
         state.quota = { usage: 0, limit: 5 * Math.pow(1024, 4) };
-        closeModal();
-        closeDrawer();
+        if (!silent) {
+          closeModal();
+          closeDrawer();
+        }
         initDemoData(false);
         updateStatusUI();
         await refreshRootFolders();
-        toast('Tilbage i Demo-tilstand.', 'info');
+        if (!silent) toast('Tilbage i Demo-tilstand.', 'info');
       }
 
       async function driveFetch(url, opts = {}) {
@@ -3363,6 +3559,17 @@
         const h = new Headers(opts.headers || {});
         h.set('Authorization', 'Bearer ' + state.accessToken);
         const r = await fetch(url, { ...opts, headers: h });
+        if (r.status === 401) {
+          clearStoredToken();
+          if (!opts._retried) {
+            const refreshed = await requestSilentRefresh();
+            if (refreshed && state.accessToken) {
+              return driveFetch(url, { ...opts, _retried: true });
+            }
+          }
+          await disconnectGoogle({ silent: true, revoke: false, forgetAuth: false });
+          throw new Error('Sessionen udløb. Log ind igen.');
+        }
         if (!r.ok) {
           let m = 'Fejl ' + r.status;
           try {
@@ -3883,7 +4090,7 @@
               '<button class="btn btn-sm btn-danger" onclick="MD.resetDemoData()">Nulstil</button>' +
             '</div>';
         }
-        body += '<div class="version-footer">MitDrev Pro v2.5.1 — Andromeda</div>';
+        body += '<div class="version-footer">MitDrev Pro v2.5.2 — Andromeda</div>';
         openModal('Indstillinger', body, footer, tabsHtml);
       }
 
@@ -4195,7 +4402,10 @@
 
         try { bindEvents(); } catch (e) { showInitError('Event-fejl: ' + e.message); }
         try { initDemoData(false); updateStatusUI(); } catch (e) { showInitError('Data-fejl: ' + e.message); }
-        try { await refreshRootFolders(); } catch (e) { showInitError('Mappe-fejl: ' + e.message); }
+        try {
+          const restored = await restoreGoogleSession();
+          if (!restored) await refreshRootFolders();
+        } catch (e) { showInitError('Mappe-fejl: ' + e.message); }
 
         try {
           const savedBg = await getCustomBgBlob();

@@ -1377,6 +1377,154 @@
     .toast.success { border-left: 3px solid var(--emerald); }
     .toast.error { border-left: 3px solid var(--danger); }
     .toast.info { border-left: 3px solid var(--sky); }
+
+    /* ==========================================================================
+       8. UPLOAD STATUSLINJE (v2.5.3 — ANDROMEDA)
+       ========================================================================== */
+    .upload-progress-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+      transform: translate(-50%, 24px);
+      width: min(92vw, 430px);
+      z-index: 1200;
+      padding: 12px 14px 13px;
+      border-radius: var(--r-md);
+      background: rgba(10, 8, 26, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(196, 181, 253, 0.34);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 22px rgba(99, 102, 241, 0.22);
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 260ms var(--ease), opacity 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .upload-progress-bar.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+    .upload-progress-bar.state-success {
+      border-color: rgba(16, 185, 129, 0.65);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(16, 185, 129, 0.28);
+    }
+    .upload-progress-bar.state-error,
+    .upload-progress-bar.state-cancelled {
+      border-color: rgba(239, 68, 68, 0.6);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 22px rgba(239, 68, 68, 0.24);
+    }
+    .up-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+    .up-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .up-label {
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .up-filename {
+      color: #c4b5fd;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .up-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .up-pct {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: #67e8f9;
+      white-space: nowrap;
+    }
+    .upload-progress-bar.state-success .up-label,
+    .upload-progress-bar.state-success .up-pct {
+      color: var(--emerald);
+    }
+    .upload-progress-bar.state-error .up-label,
+    .upload-progress-bar.state-cancelled .up-label {
+      color: #f87171;
+    }
+    .up-cancel {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-sec);
+      font-size: 15px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .up-cancel:hover {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fff;
+    }
+    .upload-progress-bar.state-success .up-cancel,
+    .upload-progress-bar.state-error .up-cancel,
+    .upload-progress-bar.state-cancelled .up-cancel {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .up-track {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      border-radius: var(--r-full);
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .up-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: var(--r-full);
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.5);
+      transition: width 140ms linear, background 220ms ease;
+    }
+    .up-fill.indeterminate {
+      width: 42% !important;
+      animation: upIndeterminate 1.25s ease-in-out infinite;
+    }
+    @keyframes upIndeterminate {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(340%); }
+    }
+    .upload-progress-bar.state-success .up-fill {
+      background: var(--emerald);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+      animation: none;
+      transform: none;
+    }
+    .upload-progress-bar.state-error .up-fill,
+    .upload-progress-bar.state-cancelled .up-fill {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+      animation: none;
+      transform: none;
+    }
   </style>
 </head>
 <body>
@@ -1596,6 +1744,23 @@
 
   <!-- TOASTS -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- UPLOAD STATUSLINJE -->
+  <div id="uploadProgressBar" class="upload-progress-bar" role="status" aria-live="polite">
+    <div class="up-header">
+      <div class="up-text">
+        <span id="uploadLabel" class="up-label"></span>
+        <span id="uploadFilename" class="up-filename"></span>
+      </div>
+      <div class="up-right">
+        <span id="uploadPct" class="up-pct"></span>
+        <button id="uploadCancelBtn" class="up-cancel" type="button" aria-label="Afbryd upload" title="Afbryd upload">×</button>
+      </div>
+    </div>
+    <div class="up-track">
+      <div id="uploadFill" class="up-fill"></div>
+    </div>
+  </div>
 
   <!-- BAGGRUNDSMUSIK & SKJULTE FIL-INPUTS -->
   <audio id="bgAudio" loop preload="none"></audio>
@@ -3178,21 +3343,49 @@
         const vEntry = unlockedVaults.get(pid);
         const enc = !!(vEntry && !vEntry.isFallback && hasWebCrypto);
 
-        for (const file of files) {
+        if (uploadState.hideTimer) {
+          clearTimeout(uploadState.hideTimer);
+          uploadState.hideTimer = null;
+        }
+        uploadState.cancelled = false;
+        uploadState.activeXhr = null;
+
+        const total = files.length;
+        let uploadedCount = 0;
+
+        for (let i = 0; i < total; i++) {
+          if (uploadState.cancelled) break;
+          const file = files[i];
+          const countStr = total > 1 ? ' ' + (i + 1) + ' af ' + total : '';
+
           try {
             let blob = file;
             let name = file.name;
             let mime = file.type || 'application/octet-stream';
             let demoBytes = null;
+
             if (enc) {
+              showUploadBar({ label: 'Krypterer' + countStr, filename: file.name, pct: 0, indeterminate: true, status: 'active' });
+              await new Promise(r => setTimeout(r, 25));
+              if (uploadState.cancelled) break;
               const raw = new Uint8Array(await file.arrayBuffer());
+              if (uploadState.cancelled) break;
               const eb = await encryptMdvenc(raw, { name: file.name, type: mime, size: file.size }, vEntry.key, vEntry.saltBytes);
+              if (uploadState.cancelled) break;
               blob = new Blob([eb], { type: 'application/octet-stream' });
               name = file.name + ENC_EXT;
               mime = 'application/octet-stream';
               demoBytes = eb;
             }
+
             if (state.mode === 'demo') {
+              const steps = [18, 46, 74, 94, 100];
+              for (const pct of steps) {
+                if (uploadState.cancelled) break;
+                showUploadBar({ label: 'Uploader' + countStr, filename: file.name, pct, indeterminate: false, status: 'active' });
+                await new Promise(r => setTimeout(r, 65));
+              }
+              if (uploadState.cancelled) break;
               const item = {
                 id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name, mimeType: mime, size: blob.size, parents: [pid],
@@ -3202,16 +3395,191 @@
               if (!demoBytes && mime.startsWith('text/') && file.size < 250000) item.content = await file.text();
               if (!demoBytes && mime.startsWith('image/')) item.thumbUrl = URL.createObjectURL(file);
               state.demoFiles.push(item);
+              uploadedCount++;
             } else {
               const form = new FormData();
               form.append('metadata', new Blob([JSON.stringify({ name, parents: [pid] })], { type: 'application/json' }));
               form.append('file', blob);
-              await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: form });
+              showUploadBar({ label: 'Uploader' + countStr, filename: file.name, pct: 0, indeterminate: false, status: 'active' });
+              await driveUploadXhr(form, pct => {
+                if (!uploadState.cancelled) {
+                  showUploadBar({ label: 'Uploader' + countStr, filename: file.name, pct, indeterminate: false, status: 'active' });
+                }
+              });
+              uploadedCount++;
             }
-          } catch (e) { toast('Fejl ved ' + file.name + ': ' + e.message, 'error'); }
+          } catch (e) {
+            if ((e && e.name === 'AbortError') || uploadState.cancelled) {
+              uploadState.cancelled = true;
+              break;
+            }
+            toast('Fejl ved ' + file.name + ': ' + e.message, 'error');
+          }
         }
-        toast(files.length + ' fil(er) uploadet.', 'success');
-        await refreshRootFolders();
+
+        uploadState.activeXhr = null;
+
+        if (uploadState.cancelled) {
+          showUploadBar({
+            label: 'Afbrudt',
+            filename: uploadedCount > 0 ? uploadedCount + ' af ' + total + ' nåede igennem' : '',
+            pct: 0,
+            indeterminate: false,
+            status: 'cancelled'
+          });
+          hideUploadBar(1800);
+          if (uploadedCount > 0) await refreshRootFolders();
+        } else if (uploadedCount > 0) {
+          showUploadBar({
+            label: 'Færdig ✓',
+            filename: total === 1 ? files[0].name : uploadedCount + ' af ' + total + ' filer',
+            pct: 100,
+            indeterminate: false,
+            status: 'success'
+          });
+          hideUploadBar(1800);
+          await refreshRootFolders();
+        } else {
+          showUploadBar({
+            label: 'Upload fejlede',
+            filename: '',
+            pct: 0,
+            indeterminate: false,
+            status: 'error'
+          });
+          hideUploadBar(2200);
+        }
+      }
+
+      const uploadState = {
+        activeXhr: null,
+        cancelled: false,
+        hideTimer: null
+      };
+
+      function showUploadBar({ label = '', filename = '', pct = 0, indeterminate = false, status = 'active' } = {}) {
+        const bar = $('uploadProgressBar');
+        const lbl = $('uploadLabel');
+        const fn = $('uploadFilename');
+        const pctEl = $('uploadPct');
+        const fill = $('uploadFill');
+        if (!bar) return;
+
+        if (uploadState.hideTimer) {
+          clearTimeout(uploadState.hideTimer);
+          uploadState.hideTimer = null;
+        }
+
+        bar.classList.remove('state-success', 'state-error', 'state-cancelled');
+        if (status === 'success') bar.classList.add('state-success');
+        else if (status === 'error') bar.classList.add('state-error');
+        else if (status === 'cancelled') bar.classList.add('state-cancelled');
+
+        if (lbl) lbl.textContent = label + (filename ? ' —' : '');
+        if (fn) fn.textContent = filename;
+
+        const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        if (pctEl) {
+          pctEl.textContent = (indeterminate || status === 'error' || status === 'cancelled') ? '' : safePct + '%';
+        }
+        if (fill) {
+          fill.classList.toggle('indeterminate', !!indeterminate);
+          if (!indeterminate) fill.style.width = safePct + '%';
+        }
+        bar.classList.add('visible');
+      }
+
+      function hideUploadBar(delayMs = 0) {
+        if (uploadState.hideTimer) {
+          clearTimeout(uploadState.hideTimer);
+          uploadState.hideTimer = null;
+        }
+        const doHide = () => {
+          const bar = $('uploadProgressBar');
+          if (bar) bar.classList.remove('visible');
+          uploadState.hideTimer = null;
+        };
+        if (delayMs > 0) uploadState.hideTimer = setTimeout(doHide, delayMs);
+        else doHide();
+      }
+
+      function cancelUpload() {
+        uploadState.cancelled = true;
+        if (uploadState.activeXhr) {
+          try { uploadState.activeXhr.abort(); } catch (e) {}
+          uploadState.activeXhr = null;
+        }
+      }
+
+      function driveUploadXhr(form, onProgress, retried = false) {
+        return new Promise((resolve, reject) => {
+          if (!state.accessToken) return reject(new Error('Ikke logget ind.'));
+          if (uploadState.cancelled) {
+            const err = new Error('Afbrudt');
+            err.name = 'AbortError';
+            return reject(err);
+          }
+
+          const xhr = new XMLHttpRequest();
+          uploadState.activeXhr = xhr;
+          xhr.open('POST', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', true);
+          xhr.setRequestHeader('Authorization', 'Bearer ' + state.accessToken);
+
+          xhr.upload.onprogress = e => {
+            if (e.lengthComputable && typeof onProgress === 'function') {
+              onProgress(Math.round((e.loaded / e.total) * 100));
+            }
+          };
+
+          const cleanup = () => {
+            if (uploadState.activeXhr === xhr) uploadState.activeXhr = null;
+          };
+
+          xhr.onload = async () => {
+            cleanup();
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try { resolve(xhr.responseText ? JSON.parse(xhr.responseText) : null); }
+              catch (e) { resolve(null); }
+              return;
+            }
+            if (xhr.status === 401) {
+              clearStoredToken();
+              if (!retried) {
+                const refreshed = await requestSilentRefresh();
+                if (refreshed && state.accessToken && !uploadState.cancelled) {
+                  try {
+                    const retryRes = await driveUploadXhr(form, onProgress, true);
+                    return resolve(retryRes);
+                  } catch (err) {
+                    return reject(err);
+                  }
+                }
+              }
+              await disconnectGoogle({ silent: true, revoke: false, forgetAuth: false });
+              return reject(new Error('Sessionen udløb. Log ind igen.'));
+            }
+            let msg = 'Fejl ' + xhr.status;
+            try {
+              const j = JSON.parse(xhr.responseText);
+              if (j && j.error && j.error.message) msg = j.error.message;
+            } catch (e) {}
+            reject(new Error(msg));
+          };
+
+          xhr.onerror = () => {
+            cleanup();
+            reject(new Error('Netværksfejl under upload.'));
+          };
+
+          xhr.onabort = () => {
+            cleanup();
+            const err = new Error('Afbrudt');
+            err.name = 'AbortError';
+            reject(err);
+          };
+
+          xhr.send(form);
+        });
       }
 
       async function downloadFile(f) {
@@ -4090,7 +4458,7 @@
               '<button class="btn btn-sm btn-danger" onclick="MD.resetDemoData()">Nulstil</button>' +
             '</div>';
         }
-        body += '<div class="version-footer">MitDrev Pro v2.5.2 — Andromeda</div>';
+        body += '<div class="version-footer">MitDrev Pro v2.5.3 — Andromeda</div>';
         openModal('Indstillinger', body, footer, tabsHtml);
       }
 
@@ -4281,6 +4649,8 @@
           if (e.target.files && e.target.files.length) uploadFiles(e.target.files);
           e.target.value = '';
         });
+
+        $('uploadCancelBtn').addEventListener('click', cancelUpload);
 
         $('decryptFileInput').addEventListener('change', e => {
           pickedDecryptFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
